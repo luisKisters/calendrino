@@ -34,9 +34,7 @@ final class CalendrinoUITests: XCTestCase {
         XCTAssert(title.waitForExistence(timeout: 15))
         shot("editor")
         // Correct the event before it is saved.
-        let corrected = "Kickoff \(Int.random(in: 1000...9999))"
-        title.tap()
-        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + corrected)
+        let corrected = rename(title)
         saveEvent(in: app)
         XCTAssert(app.staticTexts["Event Added"].waitForExistence(timeout: 10))
         shot("added")
@@ -101,11 +99,15 @@ final class CalendrinoUITests: XCTestCase {
         photos.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
         photos.launch()
         if photos.buttons["Continue"].waitForExistence(timeout: 5) { photos.buttons["Continue"].tap() }
-        let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssert(photo.waitForExistence(timeout: 20))
-        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssert(photos.buttons["Share"].firstMatch.waitForExistence(timeout: 10))
-        photos.buttons["Share"].firstMatch.tap()
+        let share = photos.buttons["Share"].firstMatch
+        // Photos can open with the photo of the last run.
+        if !share.waitForExistence(timeout: 3) {
+            let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+            XCTAssert(photo.waitForExistence(timeout: 20))
+            photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssert(share.waitForExistence(timeout: 10))
+        share.tap()
         let target = photos.cells["Calendrino"].firstMatch
         XCTAssert(target.waitForExistence(timeout: 15))
         shot("share-sheet")
@@ -113,8 +115,12 @@ final class CalendrinoUITests: XCTestCase {
         let title = photos.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
         XCTAssert(title.waitForExistence(timeout: 20))
         shot("share-editor")
+        let corrected = rename(title)
         saveEvent(in: photos)
-        XCTAssert(photos.staticTexts["Event Added"].waitForExistence(timeout: 10))
+        // The extension closes itself after the confirmation.
+        XCTAssert(title.waitForNonExistence(timeout: 10))
+        XCTAssert(share.waitForExistence(timeout: 10))
+        XCTAssert(isInCalendar(corrected))
     }
 
     func testShareFromSafari() {
@@ -231,6 +237,14 @@ final class CalendrinoUITests: XCTestCase {
 
     private func eventTitle(_ title: String) -> XCUIElement {
         app.textFields.matching(NSPredicate(format: "value == %@", title)).firstMatch
+    }
+
+    /// Gives the event a unique title, so the calendar check cannot find an older one.
+    private func rename(_ title: XCUIElement) -> String {
+        let corrected = "Kickoff \(Int.random(in: 1000...9999))"
+        title.tap()
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + corrected)
+        return corrected
     }
 
     private func saveEvent(in app: XCUIApplication) {
