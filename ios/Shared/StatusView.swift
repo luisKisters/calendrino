@@ -8,12 +8,13 @@ struct StatusView: View {
     var openSettings: (() -> Void)?
 
     var body: some View {
-        ScrollView {
-            content
-                .frame(maxWidth: .infinity)
-                .containerRelativeFrame(.vertical, alignment: .center) { height, _ in height }
+        // Centred, but it scrolls when large text needs more room.
+        GeometryReader { area in
+            ScrollView {
+                content.frame(maxWidth: .infinity, minHeight: area.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
     }
 
     @ViewBuilder private var content: some View {

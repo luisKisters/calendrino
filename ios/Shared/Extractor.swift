@@ -35,8 +35,10 @@ struct Extractor: Sendable {
 
     static let network: Send = { request in
         #if DEBUG
-        // UI tests point the app at a fake server on this Mac.
-        if let server = ProcessInfo.processInfo.environment["FAKE_SERVER"], let base = URL(string: server),
+        // UI tests point the app at a fake server on this Mac. The share extension does not
+        // get the environment of the test, so it reads the address from a file.
+        let file = try? String(contentsOfFile: "/tmp/calendrino-fake-server", encoding: .utf8)
+        if let server = ProcessInfo.processInfo.environment["FAKE_SERVER"] ?? file, let base = URL(string: server),
            let url = request.url, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
             parts.scheme = base.scheme
             parts.host = base.host()

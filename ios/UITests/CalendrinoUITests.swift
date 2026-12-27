@@ -10,7 +10,9 @@ final class CalendrinoUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         server = try FakeServer()
-        app.launchEnvironment["FAKE_SERVER"] = server.start()
+        let address = server.start()
+        app.launchEnvironment["FAKE_SERVER"] = address
+        try address.write(toFile: "/tmp/calendrino-fake-server", atomically: true, encoding: .utf8)
         app.launchEnvironment["FAKE_PHOTO"] = try poster().path()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
         app.resetAuthorizationStatus(for: .calendar)
@@ -19,6 +21,7 @@ final class CalendrinoUITests: XCTestCase {
     override func tearDown() async throws {
         app.terminate()
         server.stop()
+        try? FileManager.default.removeItem(atPath: "/tmp/calendrino-fake-server")
     }
 
     // MARK: Main paths
@@ -27,16 +30,18 @@ final class CalendrinoUITests: XCTestCase {
         launch(key: "one")
         shot("home")
         app.buttons["Take Photo"].tap()
-        XCTAssert(app.staticTexts["New Event"].firstMatch.waitForExistence(timeout: 10))
-        let title = app.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
-        XCTAssert(title.waitForExistence(timeout: 10))
+        let title = eventTitle("Team Kickoff")
+        XCTAssert(title.waitForExistence(timeout: 15))
         shot("editor")
         // Correct the event before it is saved.
+        let corrected = "Kickoff \(Int.random(in: 1000...9999))"
         title.tap()
-        title.typeText(" 2")
-        app.navigationBars.buttons["Add"].firstMatch.tap()
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + corrected)
+        saveEvent(in: app)
         XCTAssert(app.staticTexts["Event Added"].waitForExistence(timeout: 10))
         shot("added")
+        XCTAssert(isInCalendar(corrected))
+        shot("calendar")
     }
 
     func testSeveralEvents() {
@@ -45,9 +50,7 @@ final class CalendrinoUITests: XCTestCase {
         XCTAssert(app.navigationBars["3 Events"].waitForExistence(timeout: 10))
         // One event through the editor.
         app.staticTexts["Dinner with Mia"].tap()
-        let add = app.navigationBars.buttons["Add"].firstMatch
-        XCTAssert(add.waitForExistence(timeout: 10))
-        add.tap()
+        saveEvent(in: app)
         XCTAssert(app.images["Added"].waitForExistence(timeout: 10))
         shot("list")
         // The other two at once, which needs permission.
@@ -73,9 +76,8 @@ final class CalendrinoUITests: XCTestCase {
         app.buttons["Photos"].tap()
         let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
         XCTAssert(photo.waitForExistence(timeout: 20))
-        photo.tap()
-        XCTAssert(app.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
-            .waitForExistence(timeout: 15))
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 15))
     }
 
     func testFiles() {
@@ -88,11 +90,53 @@ final class CalendrinoUITests: XCTestCase {
         }
         XCTAssert(file.waitForExistence(timeout: 10))
         file.tap()
-        XCTAssert(app.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
-            .waitForExistence(timeout: 15))
+        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 15))
+    }
+
+    func testShareFromPhotos() {
+        // The first launch stores the key that the extension uses.
+        launch(key: "one")
+        app.terminate()
+        let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
+        photos.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+        photos.launch()
+        if photos.buttons["Continue"].waitForExistence(timeout: 5) { photos.buttons["Continue"].tap() }
+        let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssert(photo.waitForExistence(timeout: 20))
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssert(photos.buttons["Share"].firstMatch.waitForExistence(timeout: 10))
+        photos.buttons["Share"].firstMatch.tap()
+        let target = photos.cells["Calendrino"].firstMatch
+        XCTAssert(target.waitForExistence(timeout: 15))
+        shot("share-sheet")
+        target.tap()
+        let title = photos.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
+        XCTAssert(title.waitForExistence(timeout: 20))
+        shot("share-editor")
+        saveEvent(in: photos)
+        XCTAssert(photos.staticTexts["Event Added"].waitForExistence(timeout: 10))
     }
 
     // MARK: States
+
+    /// Takes the screenshots for a visual check. For dark mode, first run
+    /// `xcrun simctl ui booted appearance dark`.
+    func testScreens() {
+        launch(key: "one")
+        shot("screen-home")
+        app.buttons["Take Photo"].tap()
+        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 15))
+        shot("screen-editor")
+        app.terminate()
+        launch(key: "many")
+        app.buttons["Settings"].tap()
+        XCTAssert(app.secureTextFields["API Key"].waitForExistence(timeout: 10))
+        shot("screen-settings")
+        app.buttons["Done"].tap()
+        app.buttons["Take Photo"].tap()
+        XCTAssert(app.navigationBars["3 Events"].waitForExistence(timeout: 10))
+        shot("screen-list")
+    }
 
     func testFirstLaunchAndKeychain() {
         launch(key: nil)
@@ -164,6 +208,28 @@ final class CalendrinoUITests: XCTestCase {
     private func launch(key: String?) {
         app.launchEnvironment["FAKE_KEY"] = key
         app.launch()
+    }
+
+    private func eventTitle(_ title: String) -> XCUIElement {
+        app.textFields.matching(NSPredicate(format: "value == %@", title)).firstMatch
+    }
+
+    private func saveEvent(in app: XCUIApplication) {
+        // A new simulator shows a hint over the keyboard once.
+        if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+        let add = app.buttons["add-button"].firstMatch
+        XCTAssert(add.waitForExistence(timeout: 10))
+        add.tap()
+    }
+
+    /// Opens Apple's Calendar on the day of the fake event and looks for it.
+    private func isInCalendar(_ title: String) -> Bool {
+        let day = DateComponents(calendar: .current, year: 2027, month: 3, day: 13, hour: 12).date!
+        XCUIDevice.shared.system.open(URL(string: "calshow:\(Int(day.timeIntervalSinceReferenceDate))")!)
+        let calendar = XCUIApplication(bundleIdentifier: "com.apple.mobilecal")
+        if calendar.buttons["Continue"].waitForExistence(timeout: 5) { calendar.buttons["Continue"].tap() }
+        return calendar.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch.waitForExistence(timeout: 15)
     }
 
     private func allowCalendar() {

@@ -34,14 +34,59 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         NSCameraUsageDescription: Take a photo of an event to add it to your calendar.
         NSCalendarsWriteOnlyAccessUsageDescription: Add all found events to your calendar at once.
         # Only standard HTTPS from iOS. This is the export compliance answer to Apple.
         ITSAppUsesNonExemptEncryption: false
+    # The extension reads the settings from this Keychain group.
+    entitlements:
+      path: App/Calendrino.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)com.luisKisters.Calendrino]
+    dependencies:
+      - target: CalendrinoShare
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.luisKisters.Calendrino
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  CalendrinoShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+        excludes: [Info.plist, "*.entitlements"]
+      - path: Shared
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Calendrino
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSCalendarsWriteOnlyAccessUsageDescription: Add all found events to your calendar at once.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            NSExtensionJavaScriptPreprocessingFile: Page
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+              NSExtensionActivationSupportsFileWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: Share/CalendrinoShare.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)com.luisKisters.Calendrino]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luisKisters.Calendrino.share
+        SKIP_INSTALL: YES
 
   CalendrinoTests:
     type: bundle.unit-test

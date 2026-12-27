@@ -44,7 +44,9 @@ private struct EventList: View {
                     Button("Close", systemImage: "xmark") { done(added.count) }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add All") { Task { await addAll() } }.disabled(events.isEmpty)
+                    Button("Add All") { Task { await addAll() } }
+                        .buttonStyle(.glassProminent)
+                        .disabled(events.isEmpty)
                 }
             }
         }

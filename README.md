@@ -72,7 +72,7 @@ pnpm run build          # production web/PWA build in dist/
 pnpm run preview        # production-like local PWA preview
 ```
 
-Android & iOS: see [`BUILDING.md`](BUILDING.md).
+Android: see [`BUILDING.md`](BUILDING.md). The native iOS app is in [`ios/`](ios/README.md).
 
 ## Testing
 

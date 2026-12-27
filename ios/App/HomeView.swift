@@ -84,7 +84,8 @@ struct HomeView: View {
         }
         .controlSize(.large)
         .buttonSizing(.flexible)
-        .lineLimit(1)
+        // Leaves room for the message above at the largest text sizes.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     @ViewBuilder private var otherSources: some View {

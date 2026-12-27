@@ -35,9 +35,6 @@ final class SettingsStore {
     }
 
     init() { value = Keychain.load() ?? AISettings() }
-
-    /// The share extension can outlive a change made in the app.
-    func reload() { value = Keychain.load() ?? AISettings() }
 }
 
 /// All settings are one Keychain item, so the key never touches a file. The app and its share

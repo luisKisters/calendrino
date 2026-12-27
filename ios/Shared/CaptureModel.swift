@@ -48,7 +48,11 @@ final class CaptureModel {
         phase = .reading
         task = Task {
             do {
-                let capture = try await load()
+                let capture: Capture
+                do { capture = try await load() } catch {
+                    // For example a photo that iCloud did not deliver. This is not the provider's fault.
+                    throw error as? ExtractionError ?? .unreadable
+                }
                 try Task.checkCancellation()
                 self.capture = capture
                 if preview == nil { preview = capture.preview }
