@@ -26,11 +26,7 @@ final class ShareViewController: UIViewController {
             }
         }
         for attachment in attachments where attachment.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
-            // The result of Page.js.
-            let data = try await attachment.data(for: .propertyList)
-            let list = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
-            let page = list?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: String]
-            if let text = page?["text"], !text.isEmpty { return .text(text) }
+            if let text = await attachment.pageText(), !text.isEmpty { return .text(text) }
         }
         for attachment in attachments where attachment.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
             return .text(String(decoding: try await attachment.data(for: .plainText), as: UTF8.self))
@@ -40,6 +36,16 @@ final class ShareViewController: UIViewController {
 }
 
 private extension NSItemProvider {
+    /// The result of Page.js. Safari delivers it as a dictionary, not as data.
+    @MainActor func pageText() async -> String? {
+        await withCheckedContinuation { continuation in
+            loadItem(forTypeIdentifier: UTType.propertyList.identifier) { item, _ in
+                let page = (item as? [String: Any])?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
+                continuation.resume(returning: page?["text"] as? String)
+            }
+        }
+    }
+
     @MainActor func data(for type: UTType) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             _ = loadDataRepresentation(for: type) { data, _ in

@@ -2,6 +2,7 @@ import Foundation
 import Network
 
 /// A local stand-in for the Gemini API. The API key in the request selects the answer.
+/// "text" only answers with an event when the request contains the text of the web page.
 final class FakeServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "FakeServer")
@@ -31,8 +32,10 @@ final class FakeServer: @unchecked Sendable {
                 let head = String(decoding: buffer[..<end.lowerBound], as: UTF8.self).lowercased()
                 let length = head.firstMatch(of: /content-length: (\d+)/).flatMap { Int($0.1) } ?? 0
                 if buffer.count >= end.upperBound + length {
+                    if head.hasPrefix("get ") { return sendPage(on: connection) }
                     let key = head.firstMatch(of: /x-goog-api-key: (\S+)/).map { String($0.1) } ?? ""
-                    return respond(on: connection, key: key)
+                    let hasPage = buffer.firstRange(of: Data("Riverside Meadow".utf8)) != nil
+                    return respond(on: connection, key: key == "text" && hasPage ? "one" : key)
                 }
             }
             if !isComplete, error == nil { receive(on: connection, buffer) }
@@ -44,14 +47,28 @@ final class FakeServer: @unchecked Sendable {
         case "one": (200, answer([kickoff]))
         case "many": (200, answer([kickoff, event("Dinner with Mia", "2027-03-13T19:00:00", "2027-03-13T20:30:00"),
                                    #"{"title":"Spring Fair","start":"2027-03-20","end":"2027-03-21","allDay":true}"#]))
-        case "none": (200, answer([]))
+        case "none", "text": (200, answer([]))
         case "limit": (429, #"{"error":{"message":"Quota exceeded"}}"#)
         case "slow": (0, "")
         default: (400, #"{"error":{"message":"API key not valid. Please pass a valid API key."}}"#)
         }
         // "slow" never answers, so the reading state stays on screen.
         guard status != 0 else { return }
-        let response = "HTTP/1.1 \(status) X\r\nContent-Type: application/json\r\n"
+        send(body, type: "application/json", status: status, on: connection)
+    }
+
+    /// A made-up web page for sharing from Safari.
+    private static func sendPage(on connection: NWConnection) {
+        let page = """
+            <!doctype html><meta name="viewport" content="width=device-width"><title>Open-Air Cinema</title>
+            <body style="font: 20px -apple-system; margin: 32px 24px"><h1>Open-Air Cinema</h1>
+            <p>Friday, 18 June 2027, 21:30<p>Riverside Meadow
+            """
+        send(page, type: "text/html; charset=utf-8", status: 200, on: connection)
+    }
+
+    private static func send(_ body: String, type: String, status: Int, on connection: NWConnection) {
+        let response = "HTTP/1.1 \(status) X\r\nContent-Type: \(type)\r\n"
             + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
         connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
     }

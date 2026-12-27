@@ -117,6 +117,25 @@ final class CalendrinoUITests: XCTestCase {
         XCTAssert(photos.staticTexts["Event Added"].waitForExistence(timeout: 10))
     }
 
+    func testShareFromSafari() {
+        launch(key: "text")
+        app.terminate()
+        XCUIDevice.shared.system.open(URL(string: app.launchEnvironment["FAKE_SERVER"]!)!)
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssert(safari.staticTexts["Riverside Meadow"].waitForExistence(timeout: 20))
+        if !safari.buttons["ShareButton"].exists { safari.buttons["More"].firstMatch.tap() }
+        let share = safari.buttons.matching(
+            NSPredicate(format: "identifier == 'ShareButton' OR label == 'Share'")
+        ).firstMatch
+        XCTAssert(share.waitForExistence(timeout: 10))
+        share.tap()
+        let target = safari.cells["Calendrino"].firstMatch
+        XCTAssert(target.waitForExistence(timeout: 15))
+        target.tap()
+        XCTAssert(safari.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
+            .waitForExistence(timeout: 20))
+    }
+
     // MARK: States
 
     /// Takes the screenshots for a visual check. For dark mode, first run
