@@ -1,0 +1,79 @@
+name: Calendrino
+options:
+  bundleIdPrefix: com.luisKisters
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 4C8444267Z
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Calendrino:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: [AppIcon.icon, Info.plist, "*.entitlements"]
+      - path: App/AppIcon.icon
+        type: folder
+        buildPhase: resources
+      - path: Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Calendrino
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: Take a photo of an event to add it to your calendar.
+        NSCalendarsWriteOnlyAccessUsageDescription: Add all found events to your calendar at once.
+        # Only standard HTTPS from iOS. This is the export compliance answer to Apple.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luisKisters.Calendrino
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  CalendrinoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Calendrino
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+  CalendrinoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Calendrino
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Calendrino:
+    build:
+      targets:
+        Calendrino: all
+        CalendrinoTests: [test]
+        CalendrinoUITests: [test]
+    test:
+      targets: [CalendrinoTests, CalendrinoUITests]
+    run:
+      config: Debug
+    archive:
+      config: Release

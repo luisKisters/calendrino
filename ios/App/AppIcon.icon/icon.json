@@ -1,0 +1,25 @@
+{
+  "fill-specializations": [
+    { "value": { "solid": "srgb:1.00000,1.00000,1.00000,1.00000" } },
+    { "appearance": "dark", "value": { "solid": "srgb:0.11000,0.11000,0.11800,1.00000" } }
+  ],
+  "groups": [
+    {
+      "layers": [
+        { "glass": false, "image-name": "day.svg", "name": "day" },
+        { "glass": false, "image-name": "days.svg", "name": "days" },
+        {
+          "fill-specializations": [
+            { "appearance": "dark", "value": { "solid": "srgb:1.00000,1.00000,1.00000,1.00000" } }
+          ],
+          "glass": false,
+          "image-name": "frame.svg",
+          "name": "frame"
+        }
+      ],
+      "shadow": { "kind": "none", "opacity": 0.5 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    }
+  ],
+  "supported-platforms": { "squares": ["iOS"] }
+}
