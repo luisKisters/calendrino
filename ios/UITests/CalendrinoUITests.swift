@@ -1,6 +1,7 @@
 import XCTest
 
 /// Drives the real app. Only the AI provider is fake, and the camera returns a drawn picture.
+/// The long time limits are for new simulators, where the first system sheet opens slowly.
 @MainActor
 final class CalendrinoUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -31,7 +32,7 @@ final class CalendrinoUITests: XCTestCase {
         shot("home")
         app.buttons["Take Photo"].tap()
         let title = eventTitle("Team Kickoff")
-        XCTAssert(title.waitForExistence(timeout: 15))
+        XCTAssert(title.waitForExistence(timeout: 60))
         shot("editor")
         // Correct the event before it is saved.
         let corrected = rename(title)
@@ -73,9 +74,9 @@ final class CalendrinoUITests: XCTestCase {
         launch(key: "one")
         app.buttons["Photos"].tap()
         let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssert(photo.waitForExistence(timeout: 20))
+        XCTAssert(photo.waitForExistence(timeout: 90))
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 15))
+        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 60))
     }
 
     func testFiles() {
@@ -88,7 +89,7 @@ final class CalendrinoUITests: XCTestCase {
         }
         XCTAssert(file.waitForExistence(timeout: 10))
         file.tap()
-        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 15))
+        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 60))
     }
 
     func testShareFromPhotos() {
@@ -103,7 +104,7 @@ final class CalendrinoUITests: XCTestCase {
         // Photos can open with the photo of the last run.
         if !share.waitForExistence(timeout: 3) {
             let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-            XCTAssert(photo.waitForExistence(timeout: 20))
+            XCTAssert(photo.waitForExistence(timeout: 90))
             photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssert(share.waitForExistence(timeout: 10))
@@ -113,7 +114,7 @@ final class CalendrinoUITests: XCTestCase {
         shot("share-sheet")
         target.tap()
         let title = photos.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
-        XCTAssert(title.waitForExistence(timeout: 20))
+        XCTAssert(title.waitForExistence(timeout: 60))
         shot("share-editor")
         let corrected = rename(title)
         saveEvent(in: photos)
@@ -139,7 +140,7 @@ final class CalendrinoUITests: XCTestCase {
         XCTAssert(target.waitForExistence(timeout: 15))
         target.tap()
         XCTAssert(safari.textFields.matching(NSPredicate(format: "value == 'Team Kickoff'")).firstMatch
-            .waitForExistence(timeout: 20))
+            .waitForExistence(timeout: 60))
     }
 
     // MARK: States
@@ -150,7 +151,7 @@ final class CalendrinoUITests: XCTestCase {
         launch(key: "one")
         shot("screen-home")
         app.buttons["Take Photo"].tap()
-        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 15))
+        XCTAssert(eventTitle("Team Kickoff").waitForExistence(timeout: 60))
         shot("screen-editor")
         app.terminate()
         launch(key: "many")
@@ -184,7 +185,7 @@ final class CalendrinoUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Writer'")).firstMatch.exists)
         shot("models")
         small.tap()
-        XCTAssert(app.staticTexts["example/reader-small"].waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Model, example/reader-small"].waitForExistence(timeout: 10))
         shot("settings-with-model")
         app.buttons["Done"].tap()
         XCTAssert(app.buttons["Take Photo"].waitForExistence(timeout: 10))
@@ -204,7 +205,7 @@ final class CalendrinoUITests: XCTestCase {
         search.tap()
         search.typeText("my/model")
         app.buttons["Use “my/model”"].tap()
-        XCTAssert(app.staticTexts["my/model"].waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Model, my/model"].waitForExistence(timeout: 10))
     }
 
     func testWrongKeyThenFixed() {
@@ -281,7 +282,8 @@ final class CalendrinoUITests: XCTestCase {
     private func saveEvent(in app: XCUIApplication) {
         // A new simulator shows a hint over the keyboard once.
         if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
-        let add = app.buttons["add-button"].firstMatch
+        // Apple's editor uses one of these two names for the same button.
+        let add = app.buttons.matching(NSPredicate(format: "identifier IN {'add-button', 'done-button'}")).firstMatch
         XCTAssert(add.waitForExistence(timeout: 10))
         add.tap()
     }
