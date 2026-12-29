@@ -10,19 +10,13 @@ struct ExtractedEvent: Decodable, Equatable, Sendable {
     var description: String?
     var timezone: String?
 
-    enum Dialect { case jsonSchema, gemini }
-
-    static func schema(_ dialect: Dialect) -> JSON {
+    static let schema: JSON = {
         func required(_ type: JSON, _ description: JSON) -> JSON {
             ["type": type, "description": description]
         }
         func optional(_ description: JSON) -> JSON {
-            switch dialect {
-            case .jsonSchema: ["type": ["string", "null"], "description": description]
-            case .gemini: ["type": "string", "nullable": true, "description": description]
-            }
+            ["type": ["string", "null"], "description": description]
         }
-        let closed: JSON = dialect == .jsonSchema ? ["additionalProperties": false] : [:]
         let event: JSON = [
             "type": "object",
             "properties": [
@@ -36,14 +30,15 @@ struct ExtractedEvent: Decodable, Equatable, Sendable {
                 "confidence": required("number", "0..1 confidence this is a real event"),
             ],
             "required": ["title", "start", "end", "allDay", "location", "description", "timezone", "confidence"],
+            "additionalProperties": false,
         ]
-        let events: JSON = [
+        return [
             "type": "object",
-            "properties": ["events": ["type": "array", "items": event.adding(closed)]],
+            "properties": ["events": ["type": "array", "items": event]],
             "required": ["events"],
+            "additionalProperties": false,
         ]
-        return events.adding(closed)
-    }
+    }()
 
     /// Reads the model's answer. JSON mode does not stop every model from adding a code fence.
     static func list(from answer: String) throws -> [ExtractedEvent] {

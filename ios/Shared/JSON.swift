@@ -22,12 +22,6 @@ enum JSON: Sendable {
 
     var data: Data { Data(text.utf8) }
 
-    /// Returns the object with extra keys at the end.
-    func adding(_ other: JSON) -> JSON {
-        guard case .object(let mine) = self, case .object(let theirs) = other else { return self }
-        return .object(mine + theirs)
-    }
-
     private static func quote(_ value: String) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes

@@ -19,6 +19,7 @@ Needs Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). `scripts/g
 ## How it works
 
 - The request goes straight from the phone to the chosen provider, with the user's key. The settings, including the key, are one Keychain item.
+- The provider is OpenRouter or Claude. The app contains no model names: it loads the current list from the provider and shows the models that read images and support a JSON schema. The user can also type a name.
 - One found event opens in Apple's event editor, which needs no calendar permission. Several events open as a list. "Add All" asks for permission to add events, but not to read them.
 - The prompt and the schema are the same as in `src/lib`. `Tests/Fixtures/web-requests.json` holds the requests of the web app, and `AIRequestTests` lists each intended difference. Change both places when you change the prompt.
 

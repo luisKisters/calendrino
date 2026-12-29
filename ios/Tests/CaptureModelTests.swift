@@ -6,7 +6,7 @@ import Testing
 struct CaptureModelTests {
     private func model(_ events: String) -> CaptureModel {
         CaptureModel(extractor: Extractor(send: { request in
-            let body = #"{"candidates":[{"content":{"parts":[{"text":"{\"events\":[\#(events)]}"}]}}]}"#
+            let body = #"{"choices":[{"message":{"content":"{\"events\":[\#(events)]}"}}]}"#
             return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }))
     }

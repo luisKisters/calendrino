@@ -3,7 +3,7 @@ import Observation
 import Security
 
 struct AISettings: Codable, Equatable, Sendable {
-    var provider = AIProvider.gemini
+    var provider = AIProvider.openrouter
     var keys: [String: String] = [:]
     var models: [String: String] = [:]
     var instructions = ""
@@ -20,12 +20,10 @@ struct AISettings: Codable, Equatable, Sendable {
 
     var activeKey: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var activeModel: String {
-        let model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        return model.isEmpty ? provider.defaultModel : model
-    }
+    var activeModel: String { model.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var hasKey: Bool { !activeKey.isEmpty }
+    var isReady: Bool { hasKey && !activeModel.isEmpty }
 }
 
 @MainActor @Observable

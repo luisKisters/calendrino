@@ -1,40 +1,28 @@
 import Foundation
 
 enum AIProvider: String, CaseIterable, Codable, Identifiable, Sendable {
-    case gemini, anthropic, openai, openrouter, deepseek
+    case openrouter, anthropic
 
     var id: Self { self }
 
     var name: String {
         switch self {
-        case .gemini: "Gemini"
-        case .anthropic: "Anthropic"
-        case .openai: "OpenAI"
         case .openrouter: "OpenRouter"
-        case .deepseek: "DeepSeek"
-        }
-    }
-
-    var defaultModel: String {
-        switch self {
-        case .gemini: "gemini-3.1-pro-preview"
-        case .anthropic: "claude-haiku-4-5"
-        case .openai: "gpt-5.4-mini"
-        case .openrouter: "moonshotai/kimi-k2.6"
-        case .deepseek: "deepseek-flash"
+        case .anthropic: "Claude"
         }
     }
 
     var keyPage: URL {
         switch self {
-        case .gemini: URL(string: "https://aistudio.google.com/apikey")!
-        case .anthropic: URL(string: "https://platform.claude.com/settings/keys")!
-        case .openai: URL(string: "https://platform.openai.com/api-keys")!
         case .openrouter: URL(string: "https://openrouter.ai/keys")!
-        case .deepseek: URL(string: "https://platform.deepseek.com/api_keys")!
+        case .anthropic: URL(string: "https://platform.claude.com/settings/keys")!
         }
     }
 
-    /// DeepSeek accepts images but no PDF files, so a PDF is converted first.
-    var readsPDF: Bool { self != .deepseek }
+    func headers(key: String) -> [String: String] {
+        switch self {
+        case .openrouter: ["Authorization": "Bearer \(key)"]
+        case .anthropic: ["x-api-key": key, "anthropic-version": "2023-06-01"]
+        }
+    }
 }

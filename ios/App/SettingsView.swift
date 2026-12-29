@@ -17,10 +17,20 @@ struct SettingsView: View {
                         .textContentType(.password)
                     Link("Get a Key", destination: provider.keyPage)
                 } footer: {
-                    Text("Your key stays in the Keychain. Your photos and files go only to \(provider.name).")
+                    switch provider {
+                    case .openrouter:
+                        Text("Your key stays in the Keychain. OpenRouter passes your photos and files to the company that runs the model.")
+                    case .anthropic:
+                        Text("Your key stays in the Keychain. Your photos and files go only to Anthropic.")
+                    }
                 }
-                Section("Model") {
-                    TextField("Model", text: $store.value.model, prompt: Text(verbatim: provider.defaultModel))
+                Section {
+                    NavigationLink { ModelPicker() } label: {
+                        LabeledContent("Model") {
+                            if store.value.activeModel.isEmpty { Text("Choose") } else { Text(verbatim: store.value.activeModel) }
+                        }
+                    }
+                    .disabled(!store.value.hasKey)
                 }
                 Section("Instructions") {
                     TextField(

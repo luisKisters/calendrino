@@ -70,6 +70,8 @@ struct HomeView: View {
                 Button("Cancel", role: .cancel) { model.cancel() }.buttonStyle(.glass)
             } else if !settings.value.hasKey {
                 Button("Add Key") { showsSettings = true }.buttonStyle(.glassProminent)
+            } else if !settings.value.isReady {
+                Button("Choose Model") { showsSettings = true }.buttonStyle(.glassProminent)
             } else {
                 VStack(spacing: 12) {
                     Button("Take Photo", systemImage: "camera") { Task { await openCamera() } }

@@ -175,12 +175,36 @@ final class CalendrinoUITests: XCTestCase {
         field.tap()
         field.typeText("one")
         app.buttons["Done"].tap()
+        XCTAssert(app.staticTexts["Choose a Model"].waitForExistence(timeout: 10))
+        shot("no-model")
+        app.buttons["Choose Model"].tap()
+        openModels()
+        let small = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Reader Small'")).firstMatch
+        XCTAssert(small.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Writer'")).firstMatch.exists)
+        shot("models")
+        small.tap()
+        XCTAssert(app.staticTexts["example/reader-small"].waitForExistence(timeout: 10))
+        shot("settings-with-model")
+        app.buttons["Done"].tap()
         XCTAssert(app.buttons["Take Photo"].waitForExistence(timeout: 10))
-        // The key is still there after a restart.
+        // The key and the model are still there after a restart.
         app.terminate()
         app.launchEnvironment["KEEP_SETTINGS"] = "1"
         app.launch()
         XCTAssert(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+    }
+
+    func testTypedModelName() {
+        launch(key: "one")
+        app.buttons["Settings"].tap()
+        openModels()
+        let search = app.searchFields.firstMatch
+        XCTAssert(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("my/model")
+        app.buttons["Use “my/model”"].tap()
+        XCTAssert(app.staticTexts["my/model"].waitForExistence(timeout: 10))
     }
 
     func testWrongKeyThenFixed() {
@@ -232,7 +256,14 @@ final class CalendrinoUITests: XCTestCase {
 
     private func launch(key: String?) {
         app.launchEnvironment["FAKE_KEY"] = key
+        app.launchEnvironment["FAKE_MODEL"] = "example/reader-small"
         app.launch()
+    }
+
+    private func openModels() {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Model'")).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 10))
+        row.tap()
     }
 
     private func eventTitle(_ title: String) -> XCUIElement {

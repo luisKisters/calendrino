@@ -9,12 +9,11 @@ enum Capture: Equatable, Sendable {
     case pdf(Data)
     case text(String)
 
-    /// The smallest request limit among the providers is about 20 MB with Base64.
+    /// About 19 MB with Base64, which is below the request limits of the providers.
     static let maxPDFBytes = 14_000_000
     private static let maxImageSide = 2400
-    private static let maxRenderedPages = 10
 
-    /// Scales any image format, HEIC included, down to a JPEG that every provider reads.
+    /// Scales any image format, HEIC included, down to a JPEG that every model reads.
     static func image(from data: Data) throws -> Capture {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -50,17 +49,6 @@ enum Capture: Equatable, Sendable {
         case .pdf(let data): PDFDocument(data: data)?.page(at: 0).map { Self.render($0, side: 1200) }
         case .text: nil
         }
-    }
-
-    /// The parts to send, in a form the provider accepts.
-    func parts(for provider: AIProvider) throws -> [Capture] {
-        guard case .pdf(let data) = self, !provider.readsPDF else { return [self] }
-        guard let document = PDFDocument(data: data) else { throw ExtractionError.unreadable }
-        let text = (document.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !text.isEmpty { return [.text(text)] }
-        // A scan has no text layer, so its pages are sent as images.
-        let pages = (0..<min(document.pageCount, Self.maxRenderedPages)).compactMap { document.page(at: $0) }
-        return pages.compactMap { Self.render($0, side: 1600).jpegData(compressionQuality: 0.8) }.map(Capture.image)
     }
 
     private static func render(_ page: PDFPage, side: CGFloat) -> UIImage {

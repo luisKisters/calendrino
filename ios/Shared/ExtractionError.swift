@@ -16,8 +16,8 @@ enum ExtractionError: Error, Equatable {
         let message = Self.message(in: body)
         switch status {
         case 401, 403: self = .wrongKey
-        // Gemini answers a wrong key with 400.
-        case 400 where message.localizedCaseInsensitiveContains("api key"): self = .wrongKey
+        // OpenRouter answers an unknown model with 400.
+        case 400 where message.localizedCaseInsensitiveContains("valid model id"): self = .unknownModel
         case 404: self = .unknownModel
         case 402, 429: self = .limitReached
         case 413: self = .tooLarge
@@ -34,7 +34,7 @@ enum ExtractionError: Error, Equatable {
         }
     }
 
-    /// Every supported provider reports `{"error": {"message": "..."}}`.
+    /// Both providers report `{"error": {"message": "..."}}`.
     private static func message(in body: Data) -> String {
         struct Envelope: Decodable {
             struct Detail: Decodable { let message: String }

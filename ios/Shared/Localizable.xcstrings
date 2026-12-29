@@ -194,6 +194,36 @@
         }
       }
     },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen"
+          }
+        }
+      }
+    },
+    "Choose Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wählen"
+          }
+        }
+      }
+    },
+    "Choose a Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wählen"
+          }
+        }
+      }
+    },
     "Choose a PDF under 14 MB.": {
       "localizations": {
         "de": {
@@ -300,6 +330,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anweisungen"
+          }
+        }
+      }
+    },
+    "It reads the events in your photos.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es liest die Termine in deinen Fotos."
           }
         }
       }
@@ -464,6 +504,16 @@
         }
       }
     },
+    "Search or Enter a Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen oder Namen eingeben"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -524,12 +574,32 @@
         }
       }
     },
-    "Your key stays in the Keychain. Your photos and files go only to %@.": {
+    "Use “%@”": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Schlüssel bleibt im Schlüsselbund. Deine Fotos und Dateien gehen nur an %@."
+            "value": "„%@“ verwenden"
+          }
+        }
+      }
+    },
+    "Your key stays in the Keychain. OpenRouter passes your photos and files to the company that runs the model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Schlüssel bleibt im Schlüsselbund. OpenRouter gibt deine Fotos und Dateien an die Firma weiter, die das Modell betreibt."
+          }
+        }
+      }
+    },
+    "Your key stays in the Keychain. Your photos and files go only to Anthropic.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Schlüssel bleibt im Schlüsselbund. Deine Fotos und Dateien gehen nur an Anthropic."
           }
         }
       }

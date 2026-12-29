@@ -15,16 +15,26 @@ struct Extractor: Sendable {
             model: settings.activeModel,
             key: settings.activeKey,
             system: Prompt.system(now: now(), timeZone: timeZone, instructions: settings.instructions),
-            parts: try capture.parts(for: settings.provider)
+            capture: capture
         )
-        let (data, response) = try await send(request.urlRequest())
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw ExtractionError(status: status, body: data) }
-
-        let found = try ExtractedEvent.list(from: request.answer(from: data))
+        let found = try ExtractedEvent.list(from: request.answer(from: await data(for: request.urlRequest())))
         let drafts = found.compactMap { EventDraft($0, deviceTimeZone: timeZone) }
         if drafts.isEmpty { throw found.isEmpty ? ExtractionError.noEvents : .badAnswer }
         return drafts
+    }
+
+    /// The models that the provider offers right now.
+    @concurrent
+    func models(for settings: AISettings) async throws -> [AIModel] {
+        let request = AIModel.request(for: settings.provider, key: settings.activeKey)
+        return try AIModel.list(from: await data(for: request), of: settings.provider)
+    }
+
+    private func data(for request: URLRequest) async throws -> Data {
+        let (data, response) = try await send(request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw ExtractionError(status: status, body: data) }
+        return data
     }
 
     private static let session: URLSession = {

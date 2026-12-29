@@ -74,7 +74,7 @@ private struct ShareView: View {
                 }
         }
         .task {
-            guard settings.value.hasKey else { return }
+            guard settings.value.isReady else { return }
             let capture: Result<Capture, Error>
             do { capture = .success(try await load()) } catch { capture = .failure(error) }
             model.read(settings: settings.value) { try capture.get() }

@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// A local stand-in for the Gemini API. The API key in the request selects the answer.
+/// A local stand-in for the OpenRouter API. The API key in the request selects the answer.
 /// "text" only answers with an event when the request contains the text of the web page.
 final class FakeServer: @unchecked Sendable {
     private let listener: NWListener
@@ -32,8 +32,9 @@ final class FakeServer: @unchecked Sendable {
                 let head = String(decoding: buffer[..<end.lowerBound], as: UTF8.self).lowercased()
                 let length = head.firstMatch(of: /content-length: (\d+)/).flatMap { Int($0.1) } ?? 0
                 if buffer.count >= end.upperBound + length {
+                    if head.hasPrefix("get /api/v1/models ") { return sendModels(on: connection) }
                     if head.hasPrefix("get ") { return sendPage(on: connection) }
-                    let key = head.firstMatch(of: /x-goog-api-key: (\S+)/).map { String($0.1) } ?? ""
+                    let key = head.firstMatch(of: /authorization: bearer (\S+)/).map { String($0.1) } ?? ""
                     let hasPage = buffer.firstRange(of: Data("Riverside Meadow".utf8)) != nil
                     return respond(on: connection, key: key == "text" && hasPage ? "one" : key)
                 }
@@ -50,7 +51,7 @@ final class FakeServer: @unchecked Sendable {
         case "none", "text": (200, answer([]))
         case "limit": (429, #"{"error":{"message":"Quota exceeded"}}"#)
         case "slow": (0, "")
-        default: (400, #"{"error":{"message":"API key not valid. Please pass a valid API key."}}"#)
+        default: (401, #"{"error":{"message":"User not found."}}"#)
         }
         // "slow" never answers, so the reading state stays on screen.
         guard status != 0 else { return }
@@ -65,6 +66,21 @@ final class FakeServer: @unchecked Sendable {
             <p>Friday, 18 June 2027, 21:30<p>Riverside Meadow
             """
         send(page, type: "text/html; charset=utf-8", status: 200, on: connection)
+    }
+
+    private static func sendModels(on connection: NWConnection) {
+        func model(_ id: String, _ name: String, _ input: String) -> String {
+            """
+            {"id":"\(id)","name":"\(name)","architecture":{"input_modalities":[\(input)],"output_modalities":["text"]},\
+            "supported_parameters":["structured_outputs"]}
+            """
+        }
+        let models = [
+            model("example/reader-large", "Example: Reader Large", #""text","image""#),
+            model("example/reader-small", "Example: Reader Small", #""text","image""#),
+            model("example/writer", "Example: Writer", #""text""#),
+        ]
+        send("{\"data\":[\(models.joined(separator: ","))]}", type: "application/json", status: 200, on: connection)
     }
 
     private static func send(_ body: String, type: String, status: Int, on connection: NWConnection) {
@@ -84,6 +100,6 @@ final class FakeServer: @unchecked Sendable {
 
     private static func answer(_ events: [String]) -> String {
         let text = try! JSONEncoder().encode("{\"events\":[\(events.joined(separator: ","))]}")
-        return #"{"candidates":[{"content":{"parts":[{"text":\#(String(decoding: text, as: UTF8.self))}]}}]}"#
+        return #"{"choices":[{"message":{"content":\#(String(decoding: text, as: UTF8.self))}}]}"#
     }
 }

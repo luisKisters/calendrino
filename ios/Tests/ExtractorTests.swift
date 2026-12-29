@@ -8,6 +8,7 @@ struct ExtractorTests {
         var settings = AISettings()
         settings.provider = .openrouter
         settings.key = " key\n"
+        settings.model = " some/model "
         return settings
     }
 
@@ -37,7 +38,7 @@ struct ExtractorTests {
 
     @Test(arguments: [
         (401, "{}", ExtractionError.wrongKey),
-        (400, #"{"error":{"message":"API key not valid. Please pass a valid API key."}}"#, .wrongKey),
+        (400, #"{"error":{"message":"x/y is not a valid model ID"}}"#, .unknownModel),
         (404, "{}", .unknownModel),
         (429, "{}", .limitReached),
         (402, "{}", .limitReached),
@@ -57,15 +58,46 @@ struct ExtractorTests {
         #expect(ExtractionError(CocoaError(.fileNoSuchFile)) == .badAnswer)
     }
 
-    @Test func trimsTheKeyAndUsesTheDefaultModel() {
+    @Test func needsAKeyAndAModelForEachProvider() {
         #expect(settings.activeKey == "key")
-        #expect(settings.activeModel == "moonshotai/kimi-k2.6")
-        var custom = settings
-        custom.model = " other "
-        #expect(custom.activeModel == "other")
-        custom.provider = .gemini
-        #expect(!custom.hasKey)
-        #expect(custom.activeModel == "gemini-3.1-pro-preview")
+        #expect(settings.activeModel == "some/model")
+        #expect(settings.isReady)
+        var other = settings
+        other.provider = .anthropic
+        #expect(!other.hasKey)
+        other.key = "key"
+        #expect(other.hasKey)
+        #expect(!other.isReady)
+    }
+
+    @Test func listsOnlyUsableOpenRouterModels() async throws {
+        func model(_ id: String, input: String = #""text","image""#, output: String = #""text""#,
+                   parameters: String = #""structured_outputs""#) -> String {
+            """
+            {"id":"\(id)","name":"Name of \(id)","architecture":{"input_modalities":[\(input)],\
+            "output_modalities":[\(output)]},"supported_parameters":[\(parameters)]}
+            """
+        }
+        let all = [
+            model("a/good"), model("a/good:batch"), model("a/blind", input: #""text""#),
+            model("a/painter", output: #""text","image""#), model("a/loose", parameters: #""temperature""#), model("b/good"),
+        ]
+        let models = try await extractor(#"{"data":[\#(all.joined(separator: ","))]}"#).models(for: settings)
+        #expect(models == [AIModel(id: "a/good", name: "Name of a/good"), AIModel(id: "b/good", name: "Name of b/good")])
+    }
+
+    @Test func listsOnlyUsableClaudeModels() async throws {
+        var claude = settings
+        claude.provider = .anthropic
+        let body = """
+            {"data":[
+            {"id":"new","display_name":"New","capabilities":{"image_input":{"supported":true},"structured_outputs":{"supported":true}}},
+            {"id":"old","display_name":"Old","capabilities":{"image_input":{"supported":true},"structured_outputs":{"supported":false}}},
+            {"id":"unknown","display_name":"Unknown","capabilities":null}]}
+            """
+        #expect(try await extractor(body).models(for: claude).map(\.id) == ["new", "unknown"])
+        await #expect(throws: ExtractionError.wrongKey) { try await extractor(status: 401, "{}").models(for: claude) }
+        await #expect(throws: ExtractionError.badAnswer) { try await extractor("[]").models(for: claude) }
     }
 }
 
@@ -90,20 +122,9 @@ struct CaptureTests {
         #expect(data.starts(with: [0xFF, 0xD8]))
     }
 
-    @Test func sendsPDFsUnchangedExceptToDeepSeek() throws {
+    @Test func keepsPDFsUnchanged() throws {
         let data = pdf { _ in ("Montag 8:00 Probe" as NSString).draw(at: CGPoint(x: 40, y: 40)) }
-        let capture = try Capture.file(data)
-        #expect(capture == .pdf(data))
-        for provider in AIProvider.allCases where provider != .deepseek {
-            #expect(try capture.parts(for: provider) == [capture])
-        }
-        #expect(try capture.parts(for: .deepseek) == [.text("Montag 8:00 Probe")])
-    }
-
-    @Test func sendsScannedPagesToDeepSeekAsImages() throws {
-        let parts = try Capture.file(pdf { $0.fill(CGRect(x: 0, y: 0, width: 50, height: 50)) }).parts(for: .deepseek)
-        #expect(parts.count == 1)
-        guard case .image = parts.first else { Issue.record("not an image"); return }
+        #expect(try Capture.file(data) == .pdf(data))
     }
 
     @Test func rejectsFilesItCannotRead() {

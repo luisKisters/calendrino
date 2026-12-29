@@ -24,6 +24,11 @@ struct StatusView: View {
                 "Add an AI Key", systemImage: "key",
                 description: Text("Calendrino reads events with your own key.")
             )
+        case .idle where !settings.isReady:
+            ContentUnavailableView(
+                "Choose a Model", systemImage: "text.viewfinder",
+                description: Text("It reads the events in your photos.")
+            )
         case .idle:
             ContentUnavailableView(
                 "New Event", systemImage: "calendar.badge.plus",

@@ -11,113 +11,80 @@ struct AIRequestTests {
 
     private static let system = Prompt.system(now: now, timeZone: berlin, instructions: "")
 
-    static func request(
-        _ provider: AIProvider, _ part: Capture = .image(bytes), model: String? = nil, system: String = system
-    ) -> AIRequest {
-        AIRequest(provider: provider, model: model ?? provider.defaultModel, key: "key", system: system, parts: [part])
-    }
-
-    private static func body(_ request: AIRequest) throws -> [String: Any] {
-        try #require(JSONSerialization.jsonObject(with: request.urlRequest().httpBody!) as? [String: Any])
+    private static func request(_ provider: AIProvider, _ capture: Capture = .image(bytes), model: String = "m") -> AIRequest {
+        AIRequest(provider: provider, model: model, key: "key", system: system, capture: capture)
     }
 
     /// Applies the intended differences to a body from the web app.
-    private static func changes(_ provider: AIProvider, _ web: [String: Any]) -> [String: Any] {
+    private static func changes(_ provider: AIProvider, _ web: [String: Any]) throws -> [String: Any] {
+        let schema = try JSONSerialization.jsonObject(with: ExtractedEvent.schema.data)
         var body = web
-        func schema(_ value: Any?) -> [String: Any] {
-            var schema = value as! [String: Any]
-            // Neither key changes what the model returns.
-            schema["$schema"] = nil
-            var properties = schema["properties"] as! [String: Any]
-            var events = properties["events"] as! [String: Any]
-            var items = events["items"] as! [String: Any]
-            var fields = items["properties"] as! [String: Any]
-            fields["confidence"] = ["type": "number", "description": "0..1 confidence this is a real event"]
-            items["properties"] = fields
-            events["items"] = items
-            properties["events"] = events
-            schema["properties"] = properties
-            return schema
-        }
-        let named: () -> [String: Any] = {
-            let data = ExtractedEvent.schema(.jsonSchema).data
-            return ["name": "response", "strict": true, "schema": try! JSONSerialization.jsonObject(with: data)]
-        }
+        // Many current models reject a temperature.
+        body["temperature"] = nil
         switch provider {
-        case .gemini: break
-        case .anthropic:
-            // Newer Claude models reject a temperature, and some cannot return 64000 tokens.
-            body["temperature"] = nil
-            body["max_tokens"] = 32000
-            var config = body["output_config"] as! [String: Any]
-            var format = config["format"] as! [String: Any]
-            format["schema"] = schema(format["schema"])
-            config["format"] = format
-            body["output_config"] = config
-        case .openai:
-            // gpt-5.4 rejects the effort "minimal". Its default is "none".
-            body["reasoning"] = nil
-            var text = body["text"] as! [String: Any]
-            var format = text["format"] as! [String: Any]
-            format["schema"] = schema(format["schema"])
-            text["format"] = format
-            body["text"] = text
         case .openrouter:
             // The web app sends no schema and pins an upstream that no longer serves Kimi.
-            body["response_format"] = ["type": "json_schema", "json_schema": named()]
+            body["response_format"] = [
+                "type": "json_schema", "json_schema": ["name": "response", "strict": true, "schema": schema],
+            ]
             body["provider"] = ["require_parameters": true]
-            body["reasoning"] = ["enabled": false]
-        case .deepseek:
-            // The web app sends no schema, and DeepSeek renamed the model.
-            body["model"] = "deepseek-flash"
-            var messages = body["messages"] as! [[String: Any]]
-            let system = messages[0]["content"] as! String
-            messages[0]["content"] = system + "\n\nAnswer with JSON that matches this schema:\n"
-                + ExtractedEvent.schema(.jsonSchema).text
-            body["messages"] = messages
+        case .anthropic:
+            // Some models cannot return 64000 tokens.
+            body["max_tokens"] = 32000
+            var config = try #require(body["output_config"] as? [String: Any])
+            var format = try #require(config["format"] as? [String: Any])
+            #expect(try Self.simplified(format["schema"]) as NSDictionary == schema as? NSDictionary)
+            format["schema"] = schema
+            config["format"] = format
+            body["output_config"] = config
         }
         return body
     }
 
+    /// The web app's schema without the two parts that do not change what the model returns.
+    private static func simplified(_ value: Any?) throws -> [String: Any] {
+        var schema = try #require(value as? [String: Any])
+        schema["$schema"] = nil
+        var properties = try #require(schema["properties"] as? [String: Any])
+        var events = try #require(properties["events"] as? [String: Any])
+        var items = try #require(events["items"] as? [String: Any])
+        var fields = try #require(items["properties"] as? [String: Any])
+        fields["confidence"] = ["type": "number", "description": "0..1 confidence this is a real event"]
+        items["properties"] = fields
+        events["items"] = items
+        properties["events"] = events
+        schema["properties"] = properties
+        return schema
+    }
+
     @Test(arguments: [
-        ("gemini image/png", AIProvider.gemini, Capture.image(bytes)),
-        ("gemini application/pdf", .gemini, .pdf(bytes)),
+        ("openrouter image/png", AIProvider.openrouter, Capture.image(bytes)),
+        ("openrouter application/pdf", .openrouter, .pdf(bytes)),
         ("anthropic image/png", .anthropic, .image(bytes)),
         ("anthropic application/pdf", .anthropic, .pdf(bytes)),
-        ("openai image/png", .openai, .image(bytes)),
-        ("openai application/pdf", .openai, .pdf(bytes)),
-        ("openrouter image/png", .openrouter, .image(bytes)),
-        ("openrouter application/pdf", .openrouter, .pdf(bytes)),
-        ("deepseek text/plain", .deepseek, .text("Montag 8:00 Probe")),
     ])
-    func matchesWebApp(name: String, provider: AIProvider, part: Capture) throws {
+    func matchesWebApp(name: String, provider: AIProvider, capture: Capture) throws {
         let file = try #require(Bundle(for: Token.self).url(forResource: "web-requests", withExtension: "json"))
         // The app always sends JPEG.
         let json = try String(contentsOf: file, encoding: .utf8).replacing("image/png", with: "image/jpeg")
         let all = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [String: Any]])
         let web = try #require(all[name.replacing("image/png", with: "image/jpeg")])
-        let request = Self.request(provider, part)
+        let webBody = try #require(web["body"] as? [String: Any])
+        let request = Self.request(provider, capture, model: try #require(webBody["model"] as? String)).urlRequest()
 
-        #expect(request.urlRequest().url?.absoluteString == web["url"] as? String)
-        let expected = Self.changes(provider, web["body"] as! [String: Any])
-        #expect(try Self.body(request) as NSDictionary == expected as NSDictionary)
+        #expect(request.url?.absoluteString == web["url"] as? String)
+        let body = try JSONSerialization.jsonObject(with: try #require(request.httpBody))
+        #expect(try body as? NSDictionary == Self.changes(provider, webBody) as NSDictionary)
     }
 
     @Test func sendsTheKeyInTheRightHeader() {
-        func header(_ provider: AIProvider, _ name: String) -> String? {
-            Self.request(provider).urlRequest().value(forHTTPHeaderField: name)
+        for request in [Self.request(.openrouter).urlRequest(), AIModel.request(for: .openrouter, key: "key")] {
+            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer key")
         }
-        #expect(header(.gemini, "x-goog-api-key") == "key")
-        #expect(header(.anthropic, "x-api-key") == "key")
-        #expect(header(.anthropic, "anthropic-version") == "2023-06-01")
-        for provider in [AIProvider.openai, .openrouter, .deepseek] {
-            #expect(header(provider, "Authorization") == "Bearer key")
+        for request in [Self.request(.anthropic).urlRequest(), AIModel.request(for: .anthropic, key: "key")] {
+            #expect(request.value(forHTTPHeaderField: "x-api-key") == "key")
+            #expect(request.value(forHTTPHeaderField: "anthropic-version") == "2023-06-01")
         }
-    }
-
-    @Test func onlyTurnsReasoningOffForTheDefaultKimi() throws {
-        #expect(try Self.body(Self.request(.openrouter))["reasoning"] != nil)
-        #expect(try Self.body(Self.request(.openrouter, model: "openai/gpt-5.4-mini"))["reasoning"] == nil)
     }
 
     @Test func addsInstructionsOnlyWhenThereAreSome() {
@@ -134,18 +101,15 @@ struct AIRequestTests {
     }
 
     @Test func keepsTheSchemaOrder() throws {
-        let text = ExtractedEvent.schema(.gemini).text
+        let text = ExtractedEvent.schema.text
         let start = try #require(text.range(of: "\"start\":"))
         let end = try #require(text.range(of: "\"end\":"))
         #expect(start.lowerBound < end.lowerBound)
     }
 
     @Test(arguments: [
-        (AIProvider.gemini, #"{"candidates":[{"content":{"parts":[{"text":"hm","thought":true},{"text":"{}"}]}}]}"#),
-        (.anthropic, #"{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"{}"}]}"#),
-        (.openai, #"{"output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":"{}"}]}]}"#),
+        (AIProvider.anthropic, #"{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"{}"}]}"#),
         (.openrouter, #"{"choices":[{"message":{"content":"{}"}}]}"#),
-        (.deepseek, #"{"choices":[{"message":{"content":"{}"}}]}"#),
     ])
     func readsTheAnswer(provider: AIProvider, json: String) throws {
         #expect(try Self.request(provider).answer(from: Data(json.utf8)) == "{}")
