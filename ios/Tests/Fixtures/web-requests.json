@@ -1,0 +1,299 @@
+{
+ "anthropic image/png": {
+  "url": "https://api.anthropic.com/v1/messages",
+  "body": {
+   "model": "claude-haiku-4-5",
+   "max_tokens": 64000,
+   "temperature": 0,
+   "output_config": {
+    "format": {
+     "type": "json_schema",
+     "schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+       "events": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "title": {
+           "description": "Concise event title",
+           "type": "string"
+          },
+          "start": {
+           "description": "ISO 8601 local start (no Z / no offset)",
+           "type": "string"
+          },
+          "end": {
+           "description": "ISO 8601 local end; always set for timed events, null only for all-day",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "allDay": {
+           "description": "True for date-only events with no specific time",
+           "type": "boolean"
+          },
+          "location": {
+           "description": "Location, or null",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "description": {
+           "description": "Extra details / notes, or null",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "timezone": {
+           "description": "IANA timezone e.g. Europe/Berlin, or null",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "confidence": {
+           "description": "0..1 confidence this is a real event\nminimum: 0; maximum: 1.",
+           "type": "number"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "title",
+          "start",
+          "end",
+          "allDay",
+          "location",
+          "description",
+          "timezone",
+          "confidence"
+         ]
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "events"
+      ]
+     }
+    }
+   },
+   "system": [
+    {
+     "type": "text",
+     "text": "You extract calendar events from the provided image, PDF, text, or audio.\nToday is 2026-06-06 (Saturday); the user's timezone is Europe/Berlin.\nIdentify every distinct event and return it as structured data. Rules:\n- Resolve relative dates (\"tomorrow\", \"next Friday\") against today.\n- Use local wall-clock ISO 8601 WITHOUT any timezone suffix for start/end\n  (e.g. 2026-06-12T19:30:00). For all-day events use a date only (2026-06-12).\n- Always give timed events a sensible end time. Use the stated end if present;\n  otherwise estimate a realistic duration from the event type (meeting or\n  appointment ~1h, meal ~1.5h, party or concert ~3h, flight from its route) so\n  the event has a plausible length. The end MUST be after the start. Only leave\n  end null for all-day events or when no reasonable duration can be inferred.\n- Set allDay=true only for date-only events with no specific time.\n- Set timezone (IANA, e.g. Europe/Berlin) ONLY if the source explicitly implies\n  a specific timezone (e.g. a flight or a webinar in another city); otherwise null.\n- Never invent details. Use null for anything not clearly present.\n- confidence is your 0..1 certainty that this is a real, schedulable event.\n- If there are no events at all, return an empty events array."
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Extract all calendar events from the attached file."
+      },
+      {
+       "type": "image",
+       "source": {
+        "type": "base64",
+        "media_type": "image/png",
+        "data": "AQID"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "anthropic application/pdf": {
+  "url": "https://api.anthropic.com/v1/messages",
+  "body": {
+   "model": "claude-haiku-4-5",
+   "max_tokens": 64000,
+   "temperature": 0,
+   "output_config": {
+    "format": {
+     "type": "json_schema",
+     "schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+       "events": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "title": {
+           "description": "Concise event title",
+           "type": "string"
+          },
+          "start": {
+           "description": "ISO 8601 local start (no Z / no offset)",
+           "type": "string"
+          },
+          "end": {
+           "description": "ISO 8601 local end; always set for timed events, null only for all-day",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "allDay": {
+           "description": "True for date-only events with no specific time",
+           "type": "boolean"
+          },
+          "location": {
+           "description": "Location, or null",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "description": {
+           "description": "Extra details / notes, or null",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "timezone": {
+           "description": "IANA timezone e.g. Europe/Berlin, or null",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "confidence": {
+           "description": "0..1 confidence this is a real event\nminimum: 0; maximum: 1.",
+           "type": "number"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "title",
+          "start",
+          "end",
+          "allDay",
+          "location",
+          "description",
+          "timezone",
+          "confidence"
+         ]
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "events"
+      ]
+     }
+    }
+   },
+   "system": [
+    {
+     "type": "text",
+     "text": "You extract calendar events from the provided image, PDF, text, or audio.\nToday is 2026-06-06 (Saturday); the user's timezone is Europe/Berlin.\nIdentify every distinct event and return it as structured data. Rules:\n- Resolve relative dates (\"tomorrow\", \"next Friday\") against today.\n- Use local wall-clock ISO 8601 WITHOUT any timezone suffix for start/end\n  (e.g. 2026-06-12T19:30:00). For all-day events use a date only (2026-06-12).\n- Always give timed events a sensible end time. Use the stated end if present;\n  otherwise estimate a realistic duration from the event type (meeting or\n  appointment ~1h, meal ~1.5h, party or concert ~3h, flight from its route) so\n  the event has a plausible length. The end MUST be after the start. Only leave\n  end null for all-day events or when no reasonable duration can be inferred.\n- Set allDay=true only for date-only events with no specific time.\n- Set timezone (IANA, e.g. Europe/Berlin) ONLY if the source explicitly implies\n  a specific timezone (e.g. a flight or a webinar in another city); otherwise null.\n- Never invent details. Use null for anything not clearly present.\n- confidence is your 0..1 certainty that this is a real, schedulable event.\n- If there are no events at all, return an empty events array."
+    }
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Extract all calendar events from the attached file."
+      },
+      {
+       "type": "document",
+       "source": {
+        "type": "base64",
+        "media_type": "application/pdf",
+        "data": "AQID"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "openrouter image/png": {
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "body": {
+   "model": "moonshotai/kimi-k2.6",
+   "temperature": 0,
+   "response_format": {
+    "type": "json_object"
+   },
+   "provider": {
+    "order": [
+     "wandb"
+    ],
+    "allow_fallbacks": false
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "You extract calendar events from the provided image, PDF, text, or audio.\nToday is 2026-06-06 (Saturday); the user's timezone is Europe/Berlin.\nIdentify every distinct event and return it as structured data. Rules:\n- Resolve relative dates (\"tomorrow\", \"next Friday\") against today.\n- Use local wall-clock ISO 8601 WITHOUT any timezone suffix for start/end\n  (e.g. 2026-06-12T19:30:00). For all-day events use a date only (2026-06-12).\n- Always give timed events a sensible end time. Use the stated end if present;\n  otherwise estimate a realistic duration from the event type (meeting or\n  appointment ~1h, meal ~1.5h, party or concert ~3h, flight from its route) so\n  the event has a plausible length. The end MUST be after the start. Only leave\n  end null for all-day events or when no reasonable duration can be inferred.\n- Set allDay=true only for date-only events with no specific time.\n- Set timezone (IANA, e.g. Europe/Berlin) ONLY if the source explicitly implies\n  a specific timezone (e.g. a flight or a webinar in another city); otherwise null.\n- Never invent details. Use null for anything not clearly present.\n- confidence is your 0..1 certainty that this is a real, schedulable event.\n- If there are no events at all, return an empty events array."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Extract all calendar events from the attached file."
+      },
+      {
+       "type": "image_url",
+       "image_url": {
+        "url": "data:image/png;base64,AQID"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "openrouter application/pdf": {
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "body": {
+   "model": "moonshotai/kimi-k2.6",
+   "temperature": 0,
+   "response_format": {
+    "type": "json_object"
+   },
+   "provider": {
+    "order": [
+     "wandb"
+    ],
+    "allow_fallbacks": false
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "You extract calendar events from the provided image, PDF, text, or audio.\nToday is 2026-06-06 (Saturday); the user's timezone is Europe/Berlin.\nIdentify every distinct event and return it as structured data. Rules:\n- Resolve relative dates (\"tomorrow\", \"next Friday\") against today.\n- Use local wall-clock ISO 8601 WITHOUT any timezone suffix for start/end\n  (e.g. 2026-06-12T19:30:00). For all-day events use a date only (2026-06-12).\n- Always give timed events a sensible end time. Use the stated end if present;\n  otherwise estimate a realistic duration from the event type (meeting or\n  appointment ~1h, meal ~1.5h, party or concert ~3h, flight from its route) so\n  the event has a plausible length. The end MUST be after the start. Only leave\n  end null for all-day events or when no reasonable duration can be inferred.\n- Set allDay=true only for date-only events with no specific time.\n- Set timezone (IANA, e.g. Europe/Berlin) ONLY if the source explicitly implies\n  a specific timezone (e.g. a flight or a webinar in another city); otherwise null.\n- Never invent details. Use null for anything not clearly present.\n- confidence is your 0..1 certainty that this is a real, schedulable event.\n- If there are no events at all, return an empty events array."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Extract all calendar events from the attached file."
+      },
+      {
+       "type": "file",
+       "file": {
+        "filename": "document.pdf",
+        "file_data": "data:application/pdf;base64,AQID"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
