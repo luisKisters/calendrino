@@ -54,6 +54,18 @@ struct EventDraftTests {
         #expect(trip.end == (try utc("2026-03-14T23:00:00Z")))
     }
 
+    /// Kiritimati and Pago Pago are 25 hours apart, so one of them differs from every test machine.
+    @Test(arguments: ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    func anAllDayEventKeepsItsDayInAnotherTimeZone(zone: String) throws {
+        let found = ExtractedEvent(title: "Trip", start: "2026-03-13", end: "2026-03-15")
+        let trip = try #require(EventDraft(found, deviceTimeZone: try #require(TimeZone(identifier: zone))))
+        let home = try #require(EventDraft(found, deviceTimeZone: .current))
+        #expect(trip.when == home.when)
+        let event = trip.makeEvent(in: EKEventStore())
+        #expect(event.startDate == home.start)
+        #expect(event.timeZone == nil)
+    }
+
     @Test(arguments: ["", "Friday", "2026-13-01", "2026-3-1", "13.03.2026"])
     func rejectsDatesItCannotRead(start: String) {
         #expect(draft(start) == nil)

@@ -10,6 +10,8 @@ struct EventDraft: Identifiable, Equatable, Sendable {
     let timeZone: TimeZone?
     let location: String?
     let notes: String?
+    /// The zone in which `start` and `end` of an all-day event are midnight.
+    private let dayZone: TimeZone
 
     init?(_ event: ExtractedEvent, deviceTimeZone: TimeZone = .current) {
         let isAllDay = event.allDay ?? !event.start.contains("T")
@@ -33,6 +35,7 @@ struct EventDraft: Identifiable, Equatable, Sendable {
         self.start = start
         self.isAllDay = isAllDay
         self.timeZone = zone
+        self.dayZone = calendar.timeZone
         self.location = event.location
         self.notes = event.description
     }
@@ -57,15 +60,24 @@ struct EventDraft: Identifiable, Equatable, Sendable {
         event.title = title
         event.isAllDay = isAllDay
         event.timeZone = timeZone
-        event.startDate = start
-        event.endDate = end
+        event.startDate = isAllDay ? localDay(start) : start
+        event.endDate = isAllDay ? localDay(end) : end
         event.location = location
         event.notes = notes
         return event
     }
 
+    /// Midnight of the same calendar day where the device is now. The user can travel before they save.
+    private func localDay(_ date: Date) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = dayZone
+        let day = calendar.dateComponents([.year, .month, .day], from: date)
+        calendar.timeZone = .current
+        return calendar.date(from: day) ?? date
+    }
+
     var when: String {
-        let zone = timeZone ?? .current
+        let zone = isAllDay ? dayZone : timeZone ?? .current
         if isAllDay {
             let day = Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: zone)
             let last = end.formatted(day)
