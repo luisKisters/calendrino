@@ -138,7 +138,7 @@ struct CaptureTests {
         #expect(try Capture.file(data) == .pdf(data))
     }
 
-    @Test(arguments: [String.Encoding.utf8, .utf16, .utf16LittleEndian, .windowsCP1252])
+    @Test(arguments: [String.Encoding.utf8, .utf16, .utf16LittleEndian, .utf16BigEndian, .windowsCP1252])
     func readsTextInAnyCommonEncoding(encoding: String.Encoding) throws {
         let text = "Frühstück, 13 March 2027"
         #expect(try Capture.text(from: #require(text.data(using: encoding))) == .text(text))

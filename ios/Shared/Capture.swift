@@ -31,8 +31,9 @@ enum Capture: Equatable, Sendable {
     static func text(from data: Data) throws -> Capture {
         let encoding: String.Encoding = if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
             .utf16
-        } else if data.contains(0) {
-            .utf16LittleEndian
+        } else if let zero = data.firstIndex(of: 0) {
+            // Latin letters have their zero byte first in big-endian text, and second in little-endian text.
+            data.distance(from: data.startIndex, to: zero).isMultiple(of: 2) ? .utf16BigEndian : .utf16LittleEndian
         } else if String(data: data, encoding: .utf8) != nil {
             .utf8
         } else {

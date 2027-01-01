@@ -58,7 +58,8 @@ struct EventDraftTests {
     @Test(arguments: ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
     func anAllDayEventKeepsItsDayInAnotherTimeZone(zone: String) throws {
         let found = ExtractedEvent(title: "Trip", start: "2026-03-13", end: "2026-03-15")
-        let trip = try #require(EventDraft(found, deviceTimeZone: try #require(TimeZone(identifier: zone))))
+        let away = try #require(TimeZone(identifier: zone))
+        let trip = try #require(EventDraft(found, deviceTimeZone: away))
         let home = try #require(EventDraft(found, deviceTimeZone: .current))
         #expect(trip.when == home.when)
         let event = trip.makeEvent(in: EKEventStore())
