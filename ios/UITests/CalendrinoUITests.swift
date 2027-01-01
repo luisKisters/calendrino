@@ -109,6 +109,14 @@ final class CalendrinoUITests: XCTestCase {
             XCTAssert(photo.waitForExistence(timeout: 90))
             photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
+        // On its first launch, Photos can show its news late, on top of the photo.
+        if !share.waitForExistence(timeout: 10), photos.buttons["Continue"].exists {
+            photos.buttons["Continue"].tap()
+            if !share.waitForExistence(timeout: 10) {
+                photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+                    .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+        }
         XCTAssert(share.waitForExistence(timeout: 10))
         share.tap()
         let target = photos.cells["Calendrino"].firstMatch
