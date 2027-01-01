@@ -132,9 +132,9 @@ final class CalendrinoUITests: XCTestCase {
         XCUIDevice.shared.system.open(URL(string: app.launchEnvironment["FAKE_SERVER"]!)!)
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssert(safari.staticTexts["Riverside Meadow"].waitForExistence(timeout: 20))
-        // Apple's Calendar asks for notifications after an earlier test, over any app.
-        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if alert.waitForExistence(timeout: 3) { alert.buttons["Don’t Allow"].tap() }
+        // After an earlier test, Apple's Calendar asks for the location and then for notifications.
+        let refuse = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Don’t Allow"].firstMatch
+        while refuse.waitForExistence(timeout: 3) { refuse.tap() }
         if !safari.buttons["ShareButton"].exists { safari.buttons["More"].firstMatch.tap() }
         let share = safari.buttons.matching(
             NSPredicate(format: "identifier == 'ShareButton' OR label == 'Share'")
