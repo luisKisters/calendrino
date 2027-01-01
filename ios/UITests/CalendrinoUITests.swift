@@ -83,8 +83,10 @@ final class CalendrinoUITests: XCTestCase {
         launch(key: "one")
         app.buttons["Files"].tap()
         let file = app.cells.matching(NSPredicate(format: "label CONTAINS 'sample-event'")).firstMatch
+        let browse = app.buttons["Browse"].firstMatch
+        XCTAssert(browse.waitForExistence(timeout: 60))
         if !file.waitForExistence(timeout: 10) {
-            app.buttons["Browse"].firstMatch.tap()
+            browse.tap()
             app.staticTexts["On My iPhone"].firstMatch.tap()
         }
         XCTAssert(file.waitForExistence(timeout: 10))
@@ -130,6 +132,9 @@ final class CalendrinoUITests: XCTestCase {
         XCUIDevice.shared.system.open(URL(string: app.launchEnvironment["FAKE_SERVER"]!)!)
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssert(safari.staticTexts["Riverside Meadow"].waitForExistence(timeout: 20))
+        // Apple's Calendar asks for notifications after an earlier test, over any app.
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if alert.waitForExistence(timeout: 3) { alert.buttons["Don’t Allow"].tap() }
         if !safari.buttons["ShareButton"].exists { safari.buttons["More"].firstMatch.tap() }
         let share = safari.buttons.matching(
             NSPredicate(format: "identifier == 'ShareButton' OR label == 'Share'")

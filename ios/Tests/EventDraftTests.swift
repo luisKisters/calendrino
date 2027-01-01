@@ -25,6 +25,11 @@ struct EventDraftTests {
         #expect(event.timeZone == nil)
     }
 
+    @Test func keepsSeconds() throws {
+        let event = try #require(draft("2026-03-13T14:30:10", "2026-03-13T14:30:45"))
+        #expect(event.end.timeIntervalSince(event.start) == 35)
+    }
+
     @Test func usesTheTimeZoneOfTheSource() throws {
         let event = try #require(draft("2026-03-13T14:30", timezone: "America/New_York"))
         #expect(event.start == (try utc("2026-03-13T18:30:00Z")))

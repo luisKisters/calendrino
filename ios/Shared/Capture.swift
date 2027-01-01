@@ -27,6 +27,21 @@ enum Capture: Equatable, Sendable {
         return .image(jpeg)
     }
 
+    /// Other apps can share plain text in UTF-8, in UTF-16, or in an old Windows encoding.
+    static func text(from data: Data) throws -> Capture {
+        let encoding: String.Encoding = if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            .utf16
+        } else if data.contains(0) {
+            .utf16LittleEndian
+        } else if String(data: data, encoding: .utf8) != nil {
+            .utf8
+        } else {
+            .windowsCP1252
+        }
+        guard let text = String(data: data, encoding: encoding) else { throw ExtractionError.unreadable }
+        return .text(text)
+    }
+
     static func file(at url: URL) throws -> Capture {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }

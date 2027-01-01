@@ -6,7 +6,10 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        let view = ShareView(load: loadCapture) { [weak self] in
+        let view = ShareView { [weak self] in
+            guard let self else { throw CancellationError() }
+            return try await loadCapture()
+        } close: { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
         }
         let host = UIHostingController(rootView: view)
@@ -29,7 +32,7 @@ final class ShareViewController: UIViewController {
             if let text = await attachment.pageText(), !text.isEmpty { return .text(text) }
         }
         for attachment in attachments where attachment.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-            return .text(String(decoding: try await attachment.data(for: .plainText), as: UTF8.self))
+            return try Capture.text(from: try await attachment.data(for: .plainText))
         }
         throw ExtractionError.unreadable
     }

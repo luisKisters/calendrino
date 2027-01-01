@@ -61,6 +61,8 @@ targets:
     sources:
       - path: Share
         excludes: [Info.plist, "*.entitlements"]
+      # The extension asks for calendar access too, so it needs the same translations.
+      - path: App/InfoPlist.xcstrings
       - path: Shared
     info:
       path: Share/Info.plist

@@ -40,12 +40,13 @@ struct EventDraft: Identifiable, Equatable, Sendable {
     /// Parses local wall-clock time: `2026-06-12`, `2026-06-12T19:30` or `2026-06-12T19:30:00`.
     /// A zone suffix is ignored, because the prompt asks for local time.
     static func date(_ text: String, in calendar: Calendar) -> Date? {
-        guard let match = text.wholeMatch(of: /(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}).*)?/),
+        guard let match = text.wholeMatch(of: /(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?.*)?/),
               let year = Int(match.1), let month = Int(match.2), let day = Int(match.3)
         else { return nil }
         let parts = DateComponents(
             year: year, month: month, day: day,
-            hour: match.4.flatMap { Int($0) } ?? 0, minute: match.5.flatMap { Int($0) } ?? 0
+            hour: match.4.flatMap { Int($0) } ?? 0, minute: match.5.flatMap { Int($0) } ?? 0,
+            second: match.6.flatMap { Int($0) } ?? 0
         )
         guard (1...12).contains(month), (1...31).contains(day) else { return nil }
         return calendar.date(from: parts)

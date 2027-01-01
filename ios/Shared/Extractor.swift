@@ -6,10 +6,12 @@ struct Extractor: Sendable {
 
     var send: Send = Extractor.network
     var now: @Sendable () -> Date = { .now }
-    var timeZone: TimeZone = .current
+    var timeZone: @Sendable () -> TimeZone = { .current }
 
     @concurrent
     func events(in capture: Capture, settings: AISettings) async throws -> [EventDraft] {
+        // One zone for the prompt and the dates, even if the device changes it in between.
+        let timeZone = self.timeZone()
         let request = AIRequest(
             provider: settings.provider,
             model: settings.activeModel,

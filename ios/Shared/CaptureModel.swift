@@ -13,6 +13,8 @@ final class CaptureModel {
 
     private(set) var phase = Phase.idle
     private(set) var preview: UIImage?
+    /// The settings of the last attempt. An error names their provider, not a newer choice.
+    private(set) var attempted: AISettings?
     var found: FoundEvents?
 
     private var capture: Capture?
@@ -46,6 +48,7 @@ final class CaptureModel {
     private func start(settings: AISettings, load: @escaping @Sendable () async throws -> Capture) {
         task?.cancel()
         phase = .reading
+        attempted = settings
         task = Task {
             do {
                 let capture: Capture

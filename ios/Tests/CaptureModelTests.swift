@@ -34,6 +34,16 @@ struct CaptureModelTests {
         #expect(!model.canRetry)
     }
 
+    @Test func anErrorKeepsItsProvider() async {
+        let model = model("")
+        var settings = AISettings()
+        settings.provider = .anthropic
+        model.read(settings: settings) { .text("x") }
+        settings.provider = .openrouter
+        await settled(model)
+        #expect(model.attempted?.provider == .anthropic)
+    }
+
     @Test func keepsTheCaptureForARetry() async {
         let model = model("")
         model.read(settings: AISettings()) { .text("x") }

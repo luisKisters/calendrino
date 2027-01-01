@@ -56,7 +56,8 @@ struct StatusView: View {
     }
 
     private func failure(_ error: ExtractionError) -> some View {
-        let copy = error.copy(provider: settings.provider.name, model: settings.activeModel)
+        let attempted = model.attempted ?? settings
+        let copy = error.copy(provider: attempted.provider.name, model: attempted.activeModel)
         return ContentUnavailableView {
             Label { Text(copy.title) } icon: { Image(systemName: copy.symbol) }
         } description: {

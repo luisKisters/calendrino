@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import Synchronization
 import Testing
 @testable import Calendrino
 
@@ -27,6 +28,16 @@ struct ExtractorTests {
         let body = try answer(#"{"title":"Kickoff","start":"2026-03-13T14:30:00","end":null,"allDay":false}"#)
         let events = try await extractor(body).events(in: .text("x"), settings: settings)
         #expect(events.map(\.title) == ["Kickoff"])
+    }
+
+    @Test func followsTheTimeZoneOfTheDevice() async throws {
+        let zones = Mutex(["Europe/Berlin", "America/New_York"])
+        let body = try answer(#"{"title":"Kickoff","start":"2027-01-15T09:00:00"}"#)
+        var reader = extractor(body)
+        reader.timeZone = { TimeZone(identifier: zones.withLock { $0.removeFirst() })! }
+        let berlin = try await reader.events(in: .text("x"), settings: settings)
+        let newYork = try await reader.events(in: .text("x"), settings: settings)
+        #expect(newYork[0].start.timeIntervalSince(berlin[0].start) == 6 * 3600)
     }
 
     @Test func reportsNoEvents() async throws {
@@ -125,6 +136,12 @@ struct CaptureTests {
     @Test func keepsPDFsUnchanged() throws {
         let data = pdf { _ in ("Montag 8:00 Probe" as NSString).draw(at: CGPoint(x: 40, y: 40)) }
         #expect(try Capture.file(data) == .pdf(data))
+    }
+
+    @Test(arguments: [String.Encoding.utf8, .utf16, .utf16LittleEndian, .windowsCP1252])
+    func readsTextInAnyCommonEncoding(encoding: String.Encoding) throws {
+        let text = "Frühstück, 13 March 2027"
+        #expect(try Capture.text(from: #require(text.data(using: encoding))) == .text(text))
     }
 
     @Test func rejectsFilesItCannotRead() {
